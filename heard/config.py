@@ -103,6 +103,13 @@ DEFAULTS: dict[str, Any] = {
     # user-only-readable config dir.
     "anthropic_api_key": "",
     "openai_api_key": "",
+    # AI/ML API (aimlapi.com) — narration brain over its OpenAI-compatible
+    # Chat Completions endpoint. Sits BELOW anthropic_api_key in the
+    # ladder, so an existing Anthropic key keeps winning. Env fallback:
+    # AIMLAPI_API_KEY. Same BYOK gate as the other keys.
+    "aimlapi_api_key": "",
+    # Model id for the AI/ML API path. Empty → anthropic/claude-haiku-4.5.
+    "aimlapi_model": "",
     "elevenlabs_api_key": "",
     # Speechify (Simba 3.2) — the other BYOK voice provider. Sits BELOW
     # elevenlabs_api_key in the daemon's backend ladder, so an existing

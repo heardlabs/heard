@@ -225,6 +225,7 @@ heard download-voice                             # local Kokoro voice, about 350
 heard config set elevenlabs_api_key <your-key>   # voice, instead of Kokoro
 heard config set speechify_api_key <your-key>    # voice, alternative (Simba 3.2)
 heard config set anthropic_api_key <your-key>    # narration brain (skip → neutral templates)
+heard config set aimlapi_api_key <your-key>      # narration brain, alternative (AI/ML API)
 
 # wire up your coding agent - the daemon auto-starts on the first tool call
 heard install claude-code        # or: heard install codex (Codex CLI + Codex desktop app)
