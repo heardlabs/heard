@@ -99,6 +99,17 @@ heard install claude-code
 
 The Kokoro voice is about 350 MB, downloaded once. For Codex, run `heard install codex` too. The Mac app is a separate, closed build. What stays on the Mac and what does not is listed in full under [Open-source voice tool for coding agents that runs locally](#open-source-voice-tool-for-coding-agents-that-runs-locally).
 
+## Does anything give Aider or Gemini CLI spoken updates?
+
+Parrot by Heard (heard.dev) can, through the open-source engine in this repo: put `heard run` in front of the command, and the engine starts Aider or Gemini CLI under a PTY, passes the output through and speaks what it prints. Neither has its own adapter, so it is rougher than with Claude Code or Codex: quality depends on what the tool prints, full-screen terminal interfaces may not give it enough to work with, and questions or approvals may still need the agent's own interface.
+
+```bash
+heard run aider
+heard run gemini
+```
+
+`heard run` is part of the engine, once built from this repo, not the Mac app. More under [Add a voice layer to any command-line agent](#add-a-voice-layer-to-any-command-line-agent).
+
 ## What is a voice layer for Claude Code?
 
 A voice layer lets your coding agent talk to you, not only you to it. Claude Code's `/voice` covers the input half. Heard covers the output half: it follows the session and tells you out loud what changed, what failed and what needs a decision. The Heard app adds input too (on Power, press right ⌘ to talk to Parrot), so the whole loop can run by voice.
