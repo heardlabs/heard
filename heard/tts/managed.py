@@ -29,20 +29,24 @@ except ImportError:  # pragma: no cover
 DEFAULT_BASE_URL = "https://api.heard.dev"
 DEFAULT_TIMEOUT_S = 8.0
 DEFAULT_MODEL_ID = "eleven_flash_v2_5"
-DEFAULT_VOICE_ID = "JBFqnCBsd6RMkjVDRZzb"
+DEFAULT_VOICE_ID = "6WwXjDDEMyNmFG95zycZ"
 
 # Mirror the ElevenLabsTTS alias table — the proxy forwards to EL, so
 # the same voice IDs and friendly aliases apply. Extracted into the
 # same shape so a config that worked with ElevenLabsTTS works as-is.
 _VOICE_ID_RE = re.compile(r"^[A-Za-z0-9]{20}$")
 _VOICE_ALIASES = {
-    "george": "JBFqnCBsd6RMkjVDRZzb",
+    "george": "6WwXjDDEMyNmFG95zycZ",
     "rachel": "21m00Tcm4TlvDq8ikWAM",
     "adam": "pNInz6obpgDQGcFmaJgB",
     "charlotte": "XB0fDUnXU5powFXDhCwa",
-    "daniel": "onwK4e9ZLuTAKqWW03F9",
-    "lily": "pFZP5JQG7iQjIQuC4Bku",
-    "bill": "pqHfZKP75CvOlQylNhV4",
+    "daniel": "fnYMz3F5gMEDGMWcH1ex",
+    "lily": "22N9cF8z0o7y23njdyaY",
+    "bill": "FrS6cKLB1wg4WYgPa9GW",
+    "eldrin": "6WwXjDDEMyNmFG95zycZ",
+    "finley": "fnYMz3F5gMEDGMWcH1ex",
+    "florence": "22N9cF8z0o7y23njdyaY",
+    "wyatt": "FrS6cKLB1wg4WYgPa9GW",
 }
 
 

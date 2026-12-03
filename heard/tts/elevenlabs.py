@@ -29,7 +29,7 @@ except ImportError:  # pragma: no cover - dev installs without certifi
 
 API_BASE = "https://api.elevenlabs.io/v1"
 DEFAULT_MODEL_ID = "eleven_flash_v2_5"  # fastest tier; ~75ms TTFB
-DEFAULT_VOICE_ID = "JBFqnCBsd6RMkjVDRZzb"  # George — male British
+DEFAULT_VOICE_ID = "6WwXjDDEMyNmFG95zycZ"  # George — male British
 DEFAULT_TIMEOUT_S = 8.0
 
 # ElevenLabs voice IDs are 20-char alphanumeric. Anything else gets
@@ -39,13 +39,17 @@ _VOICE_ID_RE = re.compile(r"^[A-Za-z0-9]{20}$")
 # Friendly aliases. Lets users keep semantic names in config without
 # memorising opaque IDs. Add more as needed.
 _VOICE_ALIASES = {
-    "george": "JBFqnCBsd6RMkjVDRZzb",       # male British (Jarvis-style)
+    "george": "6WwXjDDEMyNmFG95zycZ",       # male British (Jarvis-style)
     "rachel": "21m00Tcm4TlvDq8ikWAM",       # female US
     "adam": "pNInz6obpgDQGcFmaJgB",         # male US
     "charlotte": "XB0fDUnXU5powFXDhCwa",    # female English
-    "daniel": "onwK4e9ZLuTAKqWW03F9",       # male British
-    "lily": "pFZP5JQG7iQjIQuC4Bku",         # female British
-    "bill": "pqHfZKP75CvOlQylNhV4",         # male American (older)
+    "daniel": "fnYMz3F5gMEDGMWcH1ex",       # male British
+    "lily": "22N9cF8z0o7y23njdyaY",         # female British
+    "bill": "FrS6cKLB1wg4WYgPa9GW",         # male American (older)
+    "eldrin": "6WwXjDDEMyNmFG95zycZ",
+    "finley": "fnYMz3F5gMEDGMWcH1ex",
+    "florence": "22N9cF8z0o7y23njdyaY",
+    "wyatt": "FrS6cKLB1wg4WYgPa9GW",
 }
 
 
