@@ -133,7 +133,7 @@ heard run aider
 heard run your-agent --project ./my-project
 ```
 
-Heard starts the process under a PTY, passes its output through, and speaks what it prints. Quality depends on what the process emits: full-screen terminal interfaces may not give it enough to work with, and questions or approvals may still need the agent's own interface. Every wrapped command shares one session. `heard run` is part of this open source engine (see [Self-host](#self-host-open-source)), not the Mac app. Claude Code and Codex don't need it: `heard install claude-code` and `heard install codex` give richer events. More in the [docs](https://docs.heard.dev/other-agents).
+Heard starts the process under a PTY, passes its output through, and speaks what it prints. Quality depends on what the process emits: full-screen terminal interfaces may not give it enough to work with, and questions or approvals may still need the agent's own interface. Every wrapped command shares one session. `heard run` is part of this open source engine (see [Self-host](#self-host-open-source)), not the Mac app. Claude Code and Codex don't need it: `heard install claude-code` and `heard install codex` give richer events. More in the [docs](https://heardlabs.ai/docs/other-agents).
 
 ## Open-source voice tool for coding agents that runs locally
 
