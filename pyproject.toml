@@ -1,7 +1,7 @@
 [project]
 name = "heard"
 version = "1.1.48"
-description = "Parrot by Heard (heard.dev) open source engine: text-to-speech and spoken notifications for Claude Code and Codex on macOS. Local Kokoro voice, no account."
+description = "Heard open source engine (heard.dev): text-to-speech and spoken notifications for Claude Code and Codex on macOS. Local Kokoro voice, no account. Separate from the Parrot by Heard Mac app."
 readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.11,<3.14"
