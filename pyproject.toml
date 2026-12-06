@@ -1,11 +1,23 @@
 [project]
 name = "heard"
 version = "1.1.48"
-description = "A voice companion for your AI coding agents. Heard speaks your agent's replies so you can keep working."
+description = "Parrot by Heard (heard.dev) open source engine: text-to-speech and spoken notifications for Claude Code and Codex on macOS. Local Kokoro voice, no account."
 readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.11,<3.14"
 authors = [{ name = "Heard Labs" }]
+keywords = [
+    "claude-code",
+    "codex",
+    "text-to-speech",
+    "tts",
+    "spoken-notifications",
+    "voice",
+    "coding-agents",
+    "macos",
+    "kokoro",
+    "hooks",
+]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Console",
@@ -68,6 +80,8 @@ heard = "heard.cli:app"
 Homepage = "https://heard.dev"
 Repository = "https://github.com/heardlabs/heard"
 Issues = "https://github.com/heardlabs/heard/issues"
+Documentation = "https://heardlabs.ai/docs"
+Releases = "https://github.com/heardlabs/heard/releases"
 
 [build-system]
 requires = ["hatchling"]
