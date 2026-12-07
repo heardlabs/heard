@@ -1,9 +1,11 @@
 """Narration LLM providers.
 
-Three implementations of the same ``rewrite(system, user, max_tokens,
+Four implementations of the same ``rewrite(system, user, max_tokens,
 timeout) -> str | None`` shape:
 
 - ``AnthropicAPIProvider`` — direct Anthropic HTTPS via the SDK.
+- ``AIMLAPIProvider`` — AI/ML API's OpenAI-compatible Chat Completions
+  (api.aimlapi.com) with the user's own key.
 - ``ManagedAPIProvider`` — proxied through ``api.heard.dev`` with a
   Heard bearer; the user never sees our key.
 - ``ClaudeCLIProvider`` — shells out to ``claude -p``, OAuth from the
@@ -24,6 +26,7 @@ import ssl
 import subprocess
 import tempfile
 import urllib.error
+import urllib.parse
 import urllib.request
 
 HAIKU_MODEL = "claude-haiku-4-5-20251001"
@@ -75,6 +78,91 @@ class AnthropicAPIProvider:
             return out or None
         except Exception:
             return None
+
+
+AIMLAPI_BASE_URL = "https://api.aimlapi.com/v1"
+AIMLAPI_HOST = "api.aimlapi.com"
+# Same Haiku checkpoint the Anthropic path narrates with, served over AI/ML
+# API's OpenAI-compatible Chat Completions endpoint — so personas sound the
+# same whichever key the user brought. Override with `aimlapi_model`.
+AIMLAPI_MODEL = "anthropic/claude-haiku-4.5"
+
+
+class _RefuseRedirect(urllib.request.HTTPRedirectHandler):
+    """urllib re-sends every header (Authorization included) to whatever
+    host a 3xx points at. The AI/ML API key must only ever reach
+    api.aimlapi.com, so a redirect is treated as a failed call."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(
+            req.full_url, code, f"refusing redirect to {newurl}", headers, fp
+        )
+
+
+def _aimlapi_opener(ssl_ctx: ssl.SSLContext | None = None):
+    handlers = [_RefuseRedirect()]
+    if ssl_ctx is not None:
+        handlers.append(urllib.request.HTTPSHandler(context=ssl_ctx))
+    return urllib.request.build_opener(*handlers)
+
+
+class AIMLAPIProvider:
+    """AI/ML API (aimlapi.com) — OpenAI-compatible Chat Completions with
+    the user's own key. The endpoint is fixed: the key is sent only to
+    https://api.aimlapi.com and never follows a redirect elsewhere."""
+
+    name = "aimlapi"
+    url = f"{AIMLAPI_BASE_URL}/chat/completions"
+
+    def __init__(self, api_key: str, model: str = "") -> None:
+        self._api_key = api_key
+        self._model = (model or "").strip() or AIMLAPI_MODEL
+
+    def rewrite(
+        self, system: str, user: str, max_tokens: int, timeout: float
+    ) -> str | None:
+        parsed = urllib.parse.urlsplit(self.url)
+        if parsed.scheme != "https" or parsed.hostname != AIMLAPI_HOST:
+            return None
+        body = {
+            "model": self._model,
+            "max_tokens": max_tokens,
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": user},
+            ],
+        }
+        try:
+            try:
+                import certifi  # type: ignore
+
+                ssl_ctx = ssl.create_default_context(cafile=certifi.where())
+            except ImportError:
+                ssl_ctx = ssl.create_default_context()
+            req = urllib.request.Request(
+                self.url,
+                data=json.dumps(body).encode("utf-8"),
+                method="POST",
+                headers={
+                    "Authorization": f"Bearer {self._api_key}",
+                    "Content-Type": "application/json",
+                    "Accept": "application/json",
+                    "User-Agent": "Heard-daemon/1.0",
+                },
+            )
+            with _aimlapi_opener(ssl_ctx).open(req, timeout=timeout) as resp:
+                data = json.loads(resp.read().decode("utf-8") or "{}")
+        except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, OSError, ValueError):
+            return None
+        # {"choices": [{"message": {"content": "..."}}], ...}
+        choices = (data.get("choices") or []) if isinstance(data, dict) else []
+        if not choices:
+            return None
+        content = ((choices[0] or {}).get("message") or {}).get("content") or ""
+        if not isinstance(content, str):
+            return None
+        out = content.strip()
+        return out or None
 
 
 class ManagedAPIProvider:

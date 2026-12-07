@@ -1440,8 +1440,9 @@ if rumps is not None:
 
         anthropic = (cfg.get("anthropic_api_key") or "").strip()
         openai = (cfg.get("openai_api_key") or "").strip()
-        # Either provider populates the LLM slot — show whichever's set.
-        llm = anthropic or openai
+        aimlapi = (cfg.get("aimlapi_api_key") or "").strip()
+        # Any provider populates the LLM slot — show whichever's set.
+        llm = anthropic or openai or aimlapi
         self.llm_key_item.title = f"LLM: {self._mask_key(llm)}"
         self.el_key_item.title = (
             f"ElevenLabs: {self._mask_key(cfg.get('elevenlabs_api_key', ''))}"
