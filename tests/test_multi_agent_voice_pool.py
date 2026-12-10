@@ -15,12 +15,22 @@ from heard.multi_agent import (
     _auto_voice_for,
     voice_pool_for_backend,
 )
+from heard.tts.openrouter import AUTO_VOICE_POOL as OPENROUTER_POOL
+from heard.tts.openrouter import DEFAULT_VOICE_ID as OPENROUTER_DEFAULT_VOICE_ID
+from heard.tts.openrouter import _resolve_voice_id as _resolve_openrouter_voice_id
 from heard.tts.speechify import AUTO_VOICE_POOL as SPEECHIFY_POOL
 from heard.tts.speechify import DEFAULT_VOICE_ID, _resolve_voice_id
 
 
 def test_speechify_backend_gets_speechify_pool():
     assert voice_pool_for_backend("SpeechifyTTS") == SPEECHIFY_POOL
+
+
+def test_openrouter_backend_gets_openrouter_pool():
+    assert voice_pool_for_backend("OpenRouterTTS") == OPENROUTER_POOL
+    assert OPENROUTER_DEFAULT_VOICE_ID not in OPENROUTER_POOL
+    for v in OPENROUTER_POOL:
+        assert _resolve_openrouter_voice_id(v) == v
 
 
 def test_other_backends_keep_elevenlabs_pool():
