@@ -180,6 +180,7 @@ switch providers or supply project-local credentials.
 | `voice` | Global + project | `george` | ElevenLabs voice alias or 20-character voice ID. Built-in aliases are `adam`, `bill`, `charlotte`, `daniel`, `george`, `lily`, and `rachel`. A persona's own `voice` wins when set. |
 | `kokoro_voice` | Global + project | `bm_george` | Kokoro voice ID used by the local backend. A persona's `kokoro_voice` wins when set. |
 | `speechify_voice` | Global + project | empty, which resolves to `geffen_32` | Speechify Simba voice ID. Known curated IDs include `beatrice_32`, `dominic_32`, `edmund_32`, `geffen_32`, `harper_32`, `hugh_32`, `imogen_32`, and `wyatt_32`. A persona's `speechify_voice` wins when set. |
+| `openrouter_voice` | Global + project | empty, which resolves to `bm_george` | OpenRouter TTS voice ID for the configured `openrouter_model`. A persona's `openrouter_voice` wins when set. |
 | `speed` | Global + project | `1.05`; CLI accepts `0.5` through `2.0` | Sets speech speed. Individual providers may clamp their native speed and Heard uses playback-rate adjustment for the remainder. A persona's configured speed can replace the global value when that persona is applied as a preset. |
 | `lang` | Global + project | `en-us` | Language code passed to TTS. Speechify Simba is English-only. |
 | `skip_under_chars` | Global | `30`; non-negative integer | Drops assistant prose shorter than this threshold before it is sent for narration. Codex and `heard run` can resolve it per project, but global scope is portable across adapters. |
@@ -228,15 +229,17 @@ repository file.
 
 | Key | Scope | Default | What it does |
 |---|---|---|---|
-| `elevenlabs_api_key` | Global | empty | Enables direct ElevenLabs TTS on the self-host path. If both voice-provider keys are set, ElevenLabs has priority over Speechify. |
+| `elevenlabs_api_key` | Global | empty | Enables direct ElevenLabs TTS on the self-host path. Has priority over Speechify and OpenRouter. |
 | `speechify_api_key` | Global | empty | Enables direct Speechify Simba TTS when no honored ElevenLabs key is active. |
+| `openrouter_api_key` | Global | empty | Enables direct OpenRouter TTS (`POST https://openrouter.ai/api/v1/audio/speech`) when no honored ElevenLabs or Speechify key is active. |
+| `openrouter_model` | Global | empty, which resolves to `hexgrad/kokoro-82m` | OpenRouter TTS model slug used when `OpenRouterTTS` is active. |
 | `anthropic_api_key` | Global | empty | Enables the direct Anthropic narration brain. `ANTHROPIC_API_KEY` is the environment fallback; the config value wins. |
 | `brain_model` | Global | empty | Experimental Anthropic model override for the BYOK narration path. Empty uses Heard's pinned default model. `HEARD_BRAIN_MODEL` is the environment fallback; config wins. |
 | `openai_api_key` | Global | empty | Compatibility key used by older persona-rewrite paths. The mandatory narration harness uses Anthropic BYOK or Heard's managed proxy, so this key does not select the main narration brain. |
 
 On a self-hosted install with no active managed account, voice backend priority
-is ElevenLabs key, Speechify key, downloaded local Kokoro model, then no-audio
-`NullTTS`. Managed builds can insert their signed-in cloud voice before local
+is ElevenLabs key, Speechify key, OpenRouter key, downloaded local Kokoro model,
+then no-audio `NullTTS`. Managed builds can insert their signed-in cloud voice before local
 Kokoro and apply account-level BYOK rules. To get the local Kokoro model (about
 350 MB, one time), run `heard download-voice`.
 
@@ -393,6 +396,7 @@ copied, reviewed, or published. Never place these values in it:
 - `openai_api_key`
 - `elevenlabs_api_key`
 - `speechify_api_key`
+- `openrouter_api_key`
 - any `*_token`, `*_secret`, account field, or private service URL
 
 Store credentials in global `config.yaml`, or use the documented environment

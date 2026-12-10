@@ -79,6 +79,10 @@ def voice_pool_for_backend(backend_name: str) -> tuple[str, ...]:
         from heard.tts.speechify import AUTO_VOICE_POOL  # noqa: PLC0415
 
         return AUTO_VOICE_POOL
+    if backend_name == "OpenRouterTTS":
+        from heard.tts.openrouter import AUTO_VOICE_POOL as OPENROUTER_POOL  # noqa: PLC0415
+
+        return OPENROUTER_POOL
     if backend_name == "KokoroTTS":
         from heard.tts.kokoro import AUTO_VOICE_POOL as KOKORO_POOL  # noqa: PLC0415
 

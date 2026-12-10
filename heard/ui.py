@@ -70,7 +70,7 @@ def _resolve_onboarded(cfg: dict) -> tuple[bool, bool]:
     "clicking install makes me re-onboard" report.
 
     A user with ANY "already set up" signal — a managed sign-in token, a
-    BYOK voice key (ElevenLabs or Speechify), or a prior greeting — has
+    BYOK voice key (ElevenLabs, Speechify, or OpenRouter), or a prior greeting — has
     plainly finished setup, so we treat them as onboarded and flag the
     drifted value for healing. A genuine first-timer has none of these
     and still onboards.
@@ -86,6 +86,7 @@ def _resolve_onboarded(cfg: dict) -> tuple[bool, bool]:
         (cfg.get("heard_token") or "").strip()
         or (cfg.get("elevenlabs_api_key") or "").strip()
         or (cfg.get("speechify_api_key") or "").strip()
+        or (cfg.get("openrouter_api_key") or "").strip()
         or cfg.get("greeted")
     )
     if already_set_up:
@@ -781,6 +782,10 @@ if rumps is not None:
             "speechify_rate": "Speechify out of credits",
             "speechify_network": "Speechify unreachable",
             "speechify_voice": "Speechify voice ID not found",
+            "openrouter_auth": "OpenRouter key invalid",
+            "openrouter_rate": "OpenRouter out of credits",
+            "openrouter_network": "OpenRouter unreachable",
+            "openrouter_voice": "OpenRouter model or voice not found",
             "synth_generic": "couldn't synthesise",
             "memory_pressure": "system memory low",
         }.get(kind, kind or "synth failed")
@@ -1462,6 +1467,8 @@ if rumps is not None:
             return "Voice path: ElevenLabs (BYOK)"
         if backend == "SpeechifyTTS":
             return "Voice path: Speechify · Simba 3.2 (BYOK)"
+        if backend == "OpenRouterTTS":
+            return "Voice path: OpenRouter (BYOK)"
         if backend == "KokoroTTS":
             return "Voice path: offline (Kokoro)"
         # Defensive: a backend the menu doesn't know about. Show the

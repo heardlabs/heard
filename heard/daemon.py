@@ -57,6 +57,7 @@ from heard.session import SessionStore
 from heard.tts.elevenlabs import ElevenLabsError, ElevenLabsTTS
 from heard.tts.managed import ManagedError
 from heard.tts.null import NullTTS
+from heard.tts.openrouter import OpenRouterError, OpenRouterTTS
 from heard.tts.speechify import SpeechifyError, SpeechifyTTS
 
 DEBUG = os.environ.get("HEARD_DEBUG", "").lower() in ("1", "true", "yes")
@@ -1727,6 +1728,8 @@ class Daemon:
             byok_provider = "ElevenLabs"
         elif (self.cfg.get("speechify_api_key") or "").strip():
             byok_provider = "Speechify"
+        elif (self.cfg.get("openrouter_api_key") or "").strip():
+            byok_provider = "OpenRouter"
         if byok_provider:
             return (f"Your Heard trial ended. You're on your own {byok_provider} "
                     "key, so narration keeps playing — nothing else to do.")
@@ -1824,11 +1827,13 @@ class Daemon:
            EL key keeps the voice it has, so adding Speechify support
            can't silently change what an existing user hears. Clear the
            EL key to switch over.
-        3. ``heard_token`` set + plan != ``"expired"`` + not capped today
+        3. ``openrouter_api_key`` set → OpenRouterTTS (BYOK).
+           Sits below ElevenLabs and Speechify for the same reason.
+        4. ``heard_token`` set + plan != ``"expired"`` + not capped today
            → ManagedTTS (proxies through api.heard.dev; the EL key lives
            on our edge so OSS / no-key users still get a voice).
-        4. Local Kokoro, only if already downloaded.
-        5. Otherwise → NullTTS (no audio + a one-time "add a voice" nudge).
+        5. Local Kokoro, only if already downloaded.
+        6. Otherwise → NullTTS (no audio + a one-time "add a voice" nudge).
 
         Kokoro stays a lazy import so paying / BYOK users never load
         ``kokoro_onnx`` / ``onnxruntime`` — keeps the daemon tiny on
@@ -1836,6 +1841,8 @@ class Daemon:
         """
         api_key = (self.cfg.get("elevenlabs_api_key") or "").strip()
         speechify_key = (self.cfg.get("speechify_api_key") or "").strip()
+        openrouter_key = (self.cfg.get("openrouter_api_key") or "").strip()
+        openrouter_model = (self.cfg.get("openrouter_model") or "").strip()
         heard_token = (self.cfg.get("heard_token") or "").strip()
         heard_plan = (self.cfg.get("heard_plan") or "").strip().lower()
         managed_usable = (
@@ -1856,6 +1863,12 @@ class Daemon:
 
         if speechify_key and byok_honored:
             return SpeechifyTTS(api_key=speechify_key)
+
+        if openrouter_key and byok_honored:
+            return OpenRouterTTS(
+                api_key=openrouter_key,
+                **({"model_id": openrouter_model} if openrouter_model else {}),
+            )
 
         if managed_usable:
             from heard.tts.managed import ManagedTTS  # noqa: PLC0415
@@ -1896,6 +1909,8 @@ class Daemon:
         old_sig = self._hotkey_signature(self.cfg)
         old_key = self.cfg.get("elevenlabs_api_key", "")
         old_speechify_key = self.cfg.get("speechify_api_key", "")
+        old_openrouter_key = self.cfg.get("openrouter_api_key", "")
+        old_openrouter_model = self.cfg.get("openrouter_model", "")
         old_token = self.cfg.get("heard_token", "")
         old_plan = self.cfg.get("heard_plan", "")
         old_auto_silence = bool(self.cfg.get("auto_silence_on_mic", True))
@@ -1931,6 +1946,8 @@ class Daemon:
         repick = (
             self.cfg.get("elevenlabs_api_key", "") != old_key
             or self.cfg.get("speechify_api_key", "") != old_speechify_key
+            or self.cfg.get("openrouter_api_key", "") != old_openrouter_key
+            or self.cfg.get("openrouter_model", "") != old_openrouter_model
             or self.cfg.get("heard_token", "") != old_token
             or self.cfg.get("heard_plan", "") != old_plan
         )
@@ -2001,6 +2018,8 @@ class Daemon:
         # IDs defensively in case this resolution is ever bypassed.
         if type(self.tts).__name__ == "SpeechifyTTS":
             return persona.speechify_voice or cfg.get("speechify_voice") or ""
+        if type(self.tts).__name__ == "OpenRouterTTS":
+            return persona.openrouter_voice or cfg.get("openrouter_voice") or ""
         return persona.voice or cfg["voice"]
 
     def _speak(
@@ -2393,16 +2412,24 @@ class Daemon:
                         pass
                     path.unlink(missing_ok=True)
                     continue
-            if isinstance(e, (ElevenLabsError, SpeechifyError)):
+            if isinstance(e, (ElevenLabsError, SpeechifyError, OpenRouterError)):
                 msg = str(e)
-                # Both BYOK voice providers are plain HTTPS TTS with the
-                # same failure taxonomy (auth / rate / TLS / network), so
+                # BYOK voice providers are plain HTTPS TTS with the same
+                # failure taxonomy (auth / rate / TLS / network), so
                 # they share one handler. `provider` swaps the label in
                 # the user-facing copy; `err_key` swaps the _record_error
                 # kind the menu bar badges off (see ui.py _error_label).
                 is_speechify = isinstance(e, SpeechifyError)
-                provider = "Speechify" if is_speechify else "ElevenLabs"
-                err_key = "speechify" if is_speechify else "elevenlabs"
+                is_openrouter = isinstance(e, OpenRouterError)
+                if is_speechify:
+                    provider = "Speechify"
+                    err_key = "speechify"
+                elif is_openrouter:
+                    provider = "OpenRouter"
+                    err_key = "openrouter"
+                else:
+                    provider = "ElevenLabs"
+                    err_key = "elevenlabs"
                 # PRD §13: when the provider is unreachable AND the user
                 # has Kokoro on disk, automatically fall back so the
                 # narration goes out instead of disappearing entirely.
@@ -2417,21 +2444,15 @@ class Daemon:
                     or "quota" in msg_l
                     or "credit" in msg_l
                     or "out of credits" in msg_l
-                    # Speechify bills per character and returns 402 when the
-                    # account runs out — same user-fixable "top up" state as
-                    # a 429, so it must not trigger the Kokoro fallback.
-                    or (is_speechify and "402" in msg)
+                    # Speechify & OpenRouter return 402 when the account runs
+                    # out of credits — same user-fixable "top up" state as a
+                    # 429, so it must not trigger the Kokoro fallback.
+                    or ((is_speechify or is_openrouter) and "402" in msg)
                 )
-                # Speechify has no alias table — `speechify_voice` is a raw
-                # ID copied from their console, so a typo is a plausible
-                # first-run mistake that 404s on EVERY utterance. Without
-                # this branch it reads as "unreachable" and sends the user
-                # debugging their network instead of their config.
-                # Gate strictly on the 404 status: a bad `speechify_voice` 404s on
-                # every utterance. Matching bare "voice" in the body would also flag a
-                # 5xx "voice service down" as a config error and wrongly suppress the
-                # Kokoro fallback for a transient outage.
-                is_bad_voice = is_speechify and not is_auth and "404" in msg
+                # Speechify & OpenRouter forward raw voice/model IDs, so a
+                # typo 404s on every utterance. Gate strictly on 404 so a
+                # transient 5xx still gets the Kokoro fallback.
+                is_bad_voice = (is_speechify or is_openrouter) and not is_auth and "404" in msg
                 # Auth + rate + bad-voice failures are user-fixable config
                 # bugs; don't paper over them with a Kokoro fallback. Other
                 # transient errors (network blips, 5xx) get the silent
@@ -2464,14 +2485,23 @@ class Daemon:
                             kind=f"{err_key}_rate",
                         )
                     elif is_bad_voice:
-                        self._record_error("speechify_voice", msg)
-                        notify.notify(
-                            "Heard — Speechify voice not found",
-                            "Speechify didn't recognise that voice ID. Check "
-                            "`speechify_voice` against the voices in your "
-                            "Speechify console.",
-                            kind="speechify_voice",
-                        )
+                        if is_openrouter:
+                            self._record_error("openrouter_voice", msg)
+                            notify.notify(
+                                "Heard — OpenRouter model or voice not found",
+                                "OpenRouter didn't recognise that model or voice. Check "
+                                "`openrouter_model` and `openrouter_voice` in your config.",
+                                kind="openrouter_voice",
+                            )
+                        else:
+                            self._record_error("speechify_voice", msg)
+                            notify.notify(
+                                "Heard — Speechify voice not found",
+                                "Speechify didn't recognise that voice ID. Check "
+                                "`speechify_voice` against the voices in your "
+                                "Speechify console.",
+                                kind="speechify_voice",
+                            )
                     elif "CERTIFICATE_VERIFY_FAILED" in msg or "SSL" in msg.upper():
                         self._record_error("ssl", msg)
                         notify.notify(

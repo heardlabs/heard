@@ -899,10 +899,11 @@ function renderHome(){
 
     ${S.byokEnabled ? `<section class="settings-section">
       ${_sectionHead('05','API keys','Use your own providers for narration and voice.')}
-      <p class="key-intro">Heard sends narration straight to these providers with your key, never through our servers. Leave a field blank to keep using your plan’s cloud voice or the local Kokoro voice. Set both voice keys and ElevenLabs wins — clear it to speak through Speechify.</p>
+      <p class="key-intro">Heard sends narration straight to these providers with your key, never through our servers. Leave a field blank to keep using your plan’s cloud voice or the local Kokoro voice. Priority order is ElevenLabs, then Speechify, then OpenRouter — clear higher-priority keys to switch.</p>
       <div class="settings-card settings-card-pad">
         ${_keyRow('elevenlabs','ElevenLabs voice','xi api key…')}
         ${_keyRow('speechify','Speechify voice (Simba 3.2)','sk_…')}
+        ${_keyRow('openrouter','OpenRouter voice','sk-or-…')}
         ${_keyRow('anthropic','Anthropic narration brain','sk ant…')}
         ${S.powerBuild ? _keyRow('groq','Groq dictation cleanup','gsk…') : ''}
       </div>
