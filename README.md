@@ -8,7 +8,7 @@
 <h2 align="center">Your agents have a voice now.</h2>
 
 <p align="center">
-  Heard (<a href="https://heard.dev/?utm_source=github&utm_medium=organic&utm_campaign=readme-entity">heard.dev</a>) is the voice context layer for agents on macOS: text-to-speech for Claude Code and Codex. When your agent finishes, fails or needs your approval, Heard tells you in a sentence or two, so you can step away and still know what's going on.
+  <a href="https://heard.dev/?utm_source=github&utm_medium=organic&utm_campaign=readme-entity">Parrot by Heard</a> (heard.dev) is the Mac app from Heard Labs: text-to-speech for Claude Code and Codex. When your agent finishes, fails or needs your approval, Parrot tells you in a sentence or two, so you can step away and still know what's going on.
   <br/>The engine in this repo is <b>open source (Apache 2.0)</b> and can speak <b>locally with Kokoro text-to-speech</b>, no account or API keys.
 </p>
 
@@ -167,7 +167,7 @@ The app is the **managed** experience: download, sign in, and you're narrating. 
 
 The app also adds cloud agents like **Grok Bot**, **Meta Muse**, Devin, Manus and ChatGPT, and on Power you talk back.
 
-Heard gives coding agents a voice. Heard (heard.dev) is the voice context layer for agents.
+Heard gives coding agents a voice. The app is Parrot by Heard (heard.dev), from Heard Labs.
 
 ### Have your coding tool install it (recommended)
 
@@ -227,10 +227,10 @@ So on Power, Heard is the full voice loop: you speak, your agents do the work, H
 
 ## Plans
 
-| | Voices | Voice in, Parrot, iPhone | Price |
+| | Voices | Voice in, Parrot | Price |
 |---|---|---|---|
 | **Free** (self-host: build from this repo) | **Local only**: Kokoro or your own keys, nothing through our cloud | - | Free |
-| **Power** | Cloud voices, up to 2M characters a day | **Yes**: push to talk, Parrot, text or call Parrot from your iPhone | [See pricing](https://heard.dev/pricing?utm_source=github&utm_medium=organic&utm_campaign=readme): $24/mo billed yearly, $30 monthly |
+| **Power** | Cloud voices, up to 2M characters a day | **Yes**: push to talk, Parrot | [See pricing](https://heard.dev/pricing?utm_source=github&utm_medium=organic&utm_campaign=readme): $24/mo billed yearly, $30 monthly |
 
 **Free is the open-source path**: [clone this repo](#self-host-open-source) and run the engine with your own ElevenLabs / Anthropic keys or fully local Kokoro; no account, nothing through our cloud. The [downloadable app](https://heard.dev/download?utm_source=github&utm_medium=organic&utm_campaign=readme) is the **official closed build**, a native successor to this engine with the cloud voices and narration brain run for you; sign in and your plan decides what's on. The app is key-free by design, so when a trial ends without a plan it goes quiet. [See pricing →](https://heard.dev/?utm_source=github&utm_medium=organic&utm_campaign=readme#pricing)
 
@@ -242,7 +242,6 @@ Invite a friend and they get a free month of Heard.
 - **Says what matters.** In the app: questions, approvals, results and failures, kept short. The open-source engine has three listening modes, see below.
 - **Every agent, one voice layer.** Claude Code and Codex through hooks, cloud agents through one MCP URL, all in the same spoken queue.
 - **Out of your way.** Holding right ⌘ shows a small Listening pill; a soft light at the screen edge is Parrot's, shown while it listens, thinks or answers; the corners hold mute (bottom left) and Settings (bottom right).
-- **Your iPhone** *(Power)*. Text or call Parrot from your iPhone.
 - **Four personas, fork-your-own.** Aria (calm, direct), Friday (bright, breezy), Jarvis (Marvel butler), Atlas (cinematic narrator).
 
 ## Personas
