@@ -245,6 +245,7 @@ def _current_state() -> dict[str, Any]:
         "keys": {
             "elevenlabs": bool((cfg.get("elevenlabs_api_key") or "").strip()),
             "speechify": bool((cfg.get("speechify_api_key") or "").strip()),
+            "openrouter": bool((cfg.get("openrouter_api_key") or "").strip()),
             "anthropic": bool((cfg.get("anthropic_api_key") or "").strip()),
             # Dictation cleanup (Power). Without their own key a BYOK account
             # gets the raw transcript — we never proxy their text through us.
@@ -527,6 +528,15 @@ def _build_tts(cfg):
         from heard.tts.speechify import SpeechifyTTS
 
         return SpeechifyTTS(api_key=speechify_key)
+    openrouter_key = (cfg.get("openrouter_api_key") or "").strip()
+    if openrouter_key:
+        from heard.tts.openrouter import OpenRouterTTS
+
+        openrouter_model = (cfg.get("openrouter_model") or "").strip()
+        return OpenRouterTTS(
+            api_key=openrouter_key,
+            **({"model_id": openrouter_model} if openrouter_model else {}),
+        )
     token = (cfg.get("heard_token") or "").strip()
     plan = (cfg.get("heard_plan") or "").strip().lower()
     if token and plan != "expired":
@@ -556,6 +566,9 @@ def _voice_for(tts, persona_name: str, cfg) -> str:
     if type(tts).__name__ == "SpeechifyTTS":
         speechify_voice = p.speechify_voice if p else None
         return speechify_voice or cfg.get("speechify_voice") or ""
+    if type(tts).__name__ == "OpenRouterTTS":
+        openrouter_voice = p.openrouter_voice if p else None
+        return openrouter_voice or cfg.get("openrouter_voice") or ""
     return (p.voice if p else None) or persona_name
 
 
@@ -969,6 +982,7 @@ def _build_controller_class():
             value = (body.get("value") or "").strip()
             ck = {"elevenlabs": "elevenlabs_api_key",
                   "speechify": "speechify_api_key",
+                  "openrouter": "openrouter_api_key",
                   "anthropic": "anthropic_api_key",
                   "groq": "groq_api_key"}.get(which)
             if not ck or not value:

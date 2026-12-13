@@ -150,6 +150,10 @@ class Persona:
     # the backend's curated default. Bundled personas leave it unset;
     # Simba 3.2 ships a curated voice set we don't mirror locally.
     speechify_voice: str | None = None
+    # OpenRouter TTS voices depend on `openrouter_model` (default
+    # `hexgrad/kokoro-82m` → `bm_george`). Optional — falls back to
+    # cfg["openrouter_voice"], then to the backend default.
+    openrouter_voice: str | None = None
     address: str = ""
     system_prompt: str = ""
     templates: dict[str, str] = field(default_factory=dict)
@@ -265,6 +269,7 @@ def _persona_from_md(path: Path, name_hint: str) -> Persona:
         voice=meta.get("voice"),
         kokoro_voice=meta.get("kokoro_voice"),
         speechify_voice=meta.get("speechify_voice"),
+        openrouter_voice=meta.get("openrouter_voice"),
         address=str(meta.get("address", "") or ""),
         system_prompt=body or str(meta.get("system_prompt", "") or ""),
         templates=meta.get("templates") or {},
@@ -279,6 +284,7 @@ def _persona_from_yaml(path: Path, name_hint: str) -> Persona:
         voice=data.get("voice"),
         kokoro_voice=data.get("kokoro_voice"),
         speechify_voice=data.get("speechify_voice"),
+        openrouter_voice=data.get("openrouter_voice"),
         address=str(data.get("address", "") or ""),
         system_prompt=str(data.get("system_prompt", "") or ""),
         templates=data.get("templates") or {},

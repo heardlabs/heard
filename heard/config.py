@@ -117,6 +117,16 @@ DEFAULTS: dict[str, Any] = {
     # edmund_32, geffen_32, harper_32, hugh_32, imogen_32, wyatt_32.
     # Empty → geffen_32.
     "speechify_voice": "",
+    # OpenRouter TTS — third BYOK voice provider. Sits BELOW
+    # elevenlabs_api_key and speechify_api_key in Daemon._make_tts so
+    # existing installs keep the voice they have. Same BYOK gate.
+    "openrouter_api_key": "",
+    # OpenRouter TTS model slug (empty → hexgrad/kokoro-82m).
+    "openrouter_model": "",
+    # OpenRouter voice ID (empty → bm_george on the default Kokoro model).
+    # Separate from `voice` / `speechify_voice` so provider namespaces stay
+    # disjoint.
+    "openrouter_voice": "",
     # Groq key for Power's dictation cleanup. BYOK accounts use THIS key;
     # without it they get the raw transcript (we never proxy their text).
     "groq_api_key": "",

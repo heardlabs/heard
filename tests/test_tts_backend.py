@@ -474,3 +474,179 @@ def test_speechify_402_stays_rate_and_skips_kokoro_fallback(tmp_path, monkeypatc
 
     assert fell_back["n"] == 0, "402 (out of credits) must not fall back to Kokoro"
     assert "speechify_rate" in recorded
+
+
+def test_selector_picks_openrouter_when_only_openrouter_key(tmp_path, monkeypatch):
+    daemon = _make_daemon(
+        tmp_path,
+        monkeypatch,
+        {"openrouter_api_key": "sk-or-123", "openrouter_model": "openai/tts-1"},
+    )
+    from heard.tts.openrouter import OpenRouterTTS
+
+    assert isinstance(daemon.tts, OpenRouterTTS)
+    assert daemon.tts.api_key == "sk-or-123"
+    assert daemon.tts.model_id == "openai/tts-1"
+    assert daemon.tts.AUDIO_EXT == ".mp3"
+
+
+def test_selector_prefers_elevenlabs_over_openrouter(tmp_path, monkeypatch):
+    from heard.tts.elevenlabs import ElevenLabsTTS
+
+    d_el = _make_daemon(
+        tmp_path,
+        monkeypatch,
+        {"elevenlabs_api_key": "sk_el", "openrouter_api_key": "sk-or-1"},
+    )
+    assert isinstance(d_el.tts, ElevenLabsTTS)
+
+
+def test_selector_prefers_speechify_over_openrouter(tmp_path, monkeypatch):
+    from heard.tts.speechify import SpeechifyTTS
+
+    d_sp = _make_daemon(
+        tmp_path,
+        monkeypatch,
+        {"speechify_api_key": "sk_sp", "openrouter_api_key": "sk-or-1"},
+    )
+    assert isinstance(d_sp.tts, SpeechifyTTS)
+
+
+def test_selector_openrouter_loses_to_active_managed_plan(tmp_path, monkeypatch):
+    from heard.tts.managed import ManagedTTS
+
+    gated = _make_daemon(
+        tmp_path,
+        monkeypatch,
+        {"heard_token": "tok_pro", "heard_plan": "pro", "openrouter_api_key": "sk-or-1"},
+    )
+    assert isinstance(gated.tts, ManagedTTS)
+
+
+def test_selector_openrouter_honored_when_byok_granted(tmp_path, monkeypatch):
+    from heard.tts.openrouter import OpenRouterTTS
+
+    granted = _make_daemon(
+        tmp_path,
+        monkeypatch,
+        {
+            "heard_token": "tok_pro",
+            "heard_plan": "power",
+            "byok_enabled": True,
+            "openrouter_api_key": "sk-or-1",
+        },
+    )
+    assert isinstance(granted.tts, OpenRouterTTS)
+
+
+def test_selector_openrouter_honored_when_plan_expired(tmp_path, monkeypatch):
+    from heard.tts.openrouter import OpenRouterTTS
+
+    expired = _make_daemon(
+        tmp_path,
+        monkeypatch,
+        {"heard_token": "tok_old", "heard_plan": "expired", "openrouter_api_key": "sk-or-1"},
+    )
+    assert isinstance(expired.tts, OpenRouterTTS)
+
+
+def test_openrouter_does_not_import_kokoro_and_wires_pool(tmp_path, monkeypatch):
+    for mod in list(sys.modules):
+        if mod.startswith("kokoro_onnx") or mod == "heard.tts.kokoro":
+            sys.modules.pop(mod, None)
+
+    daemon = _make_daemon(tmp_path, monkeypatch, {"openrouter_api_key": "sk-or-1"})
+    assert "kokoro_onnx" not in sys.modules
+    assert "heard.tts.kokoro" not in sys.modules
+
+    from heard.tts.openrouter import AUTO_VOICE_POOL
+
+    assert daemon.router._voice_pool == AUTO_VOICE_POOL
+
+
+def test_selector_re_picks_when_openrouter_key_or_model_changes(tmp_path, monkeypatch):
+    state = {"key": "", "model": ""}
+    monkeypatch.setattr("heard.config.CONFIG_DIR", tmp_path)
+    monkeypatch.setattr("heard.config.CONFIG_PATH", tmp_path / "config.yaml")
+    monkeypatch.setattr("heard.config.MODELS_DIR", tmp_path / "models")
+    monkeypatch.setattr("heard.config.SOCKET_PATH", tmp_path / "daemon.sock")
+    monkeypatch.setattr("heard.config.LOG_PATH", tmp_path / "daemon.log")
+    monkeypatch.setattr("heard.config.PID_PATH", tmp_path / "daemon.pid")
+
+    real_load = __import__("heard.config", fromlist=["load"]).load
+
+    def _load(*a, **kw):
+        cfg = real_load(*a, **kw)
+        cfg["openrouter_api_key"] = state["key"]
+        cfg["openrouter_model"] = state["model"]
+        return cfg
+
+    monkeypatch.setattr("heard.config.load", _load)
+
+    from heard.daemon import Daemon
+    from heard.tts.null import NullTTS
+    from heard.tts.openrouter import DEFAULT_MODEL_ID, OpenRouterTTS
+
+    daemon = Daemon()
+    assert isinstance(daemon.tts, NullTTS)
+
+    state["key"] = "sk-or-pasted"
+    daemon._reload_config()
+    assert isinstance(daemon.tts, OpenRouterTTS)
+    assert daemon.tts.model_id == DEFAULT_MODEL_ID
+
+    state["model"] = "openai/tts-1"
+    daemon._reload_config()
+    assert isinstance(daemon.tts, OpenRouterTTS)
+    assert daemon.tts.model_id == "openai/tts-1"
+
+
+@pytest.mark.parametrize(
+    ("error_msg", "expected_kind", "expect_fallback"),
+    [
+        ('OpenRouter HTTP 401: {"error":"unauthorized"}', "openrouter_auth", False),
+        ('OpenRouter HTTP 402: {"error":"out of credits"}', "openrouter_rate", False),
+        ('OpenRouter HTTP 404: {"error":"voice not found"}', "openrouter_voice", False),
+        ("OpenRouter HTTP 503: upstream down", "openrouter_network", True),
+    ],
+)
+def test_openrouter_error_routing(tmp_path, monkeypatch, error_msg, expected_kind, expect_fallback):
+    import threading
+
+    from heard.tts.openrouter import OpenRouterError
+
+    monkeypatch.setattr("heard.notify.notify", lambda *a, **kw: True)
+    monkeypatch.setattr("heard.audio_monitor.start", lambda *a, **kw: None)
+
+    daemon = _make_daemon(tmp_path, monkeypatch, {"openrouter_api_key": "sk-or-1", "greeted": True})
+
+    class _Boom:
+        AUDIO_EXT = ".mp3"
+        MAX_NATIVE_SPEED = 2.0
+
+        def is_configured(self):
+            return True
+
+        def synth_to_file(self, *a, **kw):
+            raise OpenRouterError(error_msg)
+
+    daemon.tts = _Boom()
+
+    fell_back = {"n": 0}
+
+    def _spy_fallback(*a, **kw):
+        fell_back["n"] += 1
+        return True
+
+    monkeypatch.setattr(daemon, "_kokoro_fallback_to", _spy_fallback)
+
+    recorded: list[str] = []
+    monkeypatch.setattr(daemon, "_record_error", lambda kind, msg: recorded.append(kind))
+
+    daemon._speak("hello", threading.Event())
+
+    if expect_fallback:
+        assert fell_back["n"] == 1
+    else:
+        assert fell_back["n"] == 0
+        assert expected_kind in recorded
