@@ -8,7 +8,7 @@
 <h2 align="center">Your agents have a voice now.</h2>
 
 <p align="center">
-  Heard (<a href="https://heard.dev/?utm_source=github&utm_medium=organic&utm_campaign=readme-entity">heard.dev</a>) is the voice context layer for agents on macOS: text-to-speech for Claude Code and Codex. When your agent finishes, fails or needs your approval, Heard tells you in a sentence or two, so you can step away and still know what's going on.
+  <a href="https://heard.dev/?utm_source=github&utm_medium=organic&utm_campaign=readme-entity">Parrot by Heard</a> (heard.dev) is the Mac app from Heard Labs: text-to-speech for Claude Code and Codex. When your agent finishes, fails or needs your approval, Parrot tells you in a sentence or two, so you can step away and still know what's going on.
   <br/>The engine in this repo is <b>open source (Apache 2.0)</b> and can speak <b>locally with Kokoro text-to-speech</b>, no account or API keys.
 </p>
 
@@ -167,7 +167,7 @@ The app is the **managed** experience: download, sign in, and you're narrating. 
 
 The app also adds cloud agents like **Grok Bot**, **Meta Muse**, Devin, Manus and ChatGPT, and on Power you talk back.
 
-Heard gives coding agents a voice. Heard (heard.dev) is the voice context layer for agents.
+Heard gives coding agents a voice. The app is Parrot by Heard (heard.dev), from Heard Labs.
 
 ### Have your coding tool install it (recommended)
 
