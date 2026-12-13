@@ -62,7 +62,7 @@ def test_resolve_voice_id_passes_through_real_id():
 
 
 def test_resolve_voice_id_resolves_alias():
-    assert managed._resolve_voice_id("george") == "JBFqnCBsd6RMkjVDRZzb"
+    assert managed._resolve_voice_id("george") == "6WwXjDDEMyNmFG95zycZ"
     assert managed._resolve_voice_id("rachel") == "21m00Tcm4TlvDq8ikWAM"
 
 
@@ -118,7 +118,7 @@ def test_synth_to_file_writes_audio_and_sends_correct_request(
 
     body = json.loads(req.data.decode("utf-8"))
     assert body["text"] == "hi there"
-    assert body["voice_id"] == "JBFqnCBsd6RMkjVDRZzb"  # alias resolved
+    assert body["voice_id"] == "6WwXjDDEMyNmFG95zycZ"  # alias resolved
     assert body["model_id"] == managed.DEFAULT_MODEL_ID
     assert body["voice_settings"]["speed"] == 1.05
 
