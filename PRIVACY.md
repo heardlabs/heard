@@ -44,14 +44,15 @@ depends on your configuration:
 - **Narration brain (the LLM).** For prose and finals, a distilled
   summary of the agent's output is sent to an LLM to produce the spoken
   line. This goes to **Anthropic** directly (BYOK `ANTHROPIC_API_KEY`),
-  or via the managed **`api.heard.dev`** proxy when signed in.
+  to **AI/ML API** (`api.aimlapi.com`) directly if you configured a BYOK
+  `aimlapi_api_key` and no Anthropic key, or via the managed **`api.heard.dev`** proxy when signed in.
 - **Auth & usage status.** `api.heard.dev` is contacted for sign-in
   (exchanging an install code for a bearer token), token refresh, and
   plan / usage lookups.
 
 **Plainly: your agent's output text is sent to the TTS provider
 (ElevenLabs, Speechify, or the managed proxy) and to the narration LLM
-(Anthropic, or the managed proxy).** If that is not acceptable for a given project,
+(Anthropic, AI/ML API, or the managed proxy).** If that is not acceptable for a given project,
 use the local Kokoro voice and a BYOK LLM you trust — or pause Heard.
 
 ## Telemetry & analytics

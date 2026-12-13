@@ -246,6 +246,7 @@ def _current_state() -> dict[str, Any]:
             "elevenlabs": bool((cfg.get("elevenlabs_api_key") or "").strip()),
             "speechify": bool((cfg.get("speechify_api_key") or "").strip()),
             "anthropic": bool((cfg.get("anthropic_api_key") or "").strip()),
+            "aimlapi": bool((cfg.get("aimlapi_api_key") or "").strip()),
             # Dictation cleanup (Power). Without their own key a BYOK account
             # gets the raw transcript — we never proxy their text through us.
             "groq": bool((cfg.get("groq_api_key") or "").strip()),
@@ -970,6 +971,7 @@ def _build_controller_class():
             ck = {"elevenlabs": "elevenlabs_api_key",
                   "speechify": "speechify_api_key",
                   "anthropic": "anthropic_api_key",
+                  "aimlapi": "aimlapi_api_key",
                   "groq": "groq_api_key"}.get(which)
             if not ck or not value:
                 return

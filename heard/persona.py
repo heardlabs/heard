@@ -428,6 +428,48 @@ def _openai_key() -> str:
     return cfg_key or env
 
 
+def _aimlapi_key() -> str:
+    """Resolve the AI/ML API key (aimlapi.com). Same precedence and the
+    same BYOK gate as `_anthropic_key()`: config wins over the
+    `AIMLAPI_API_KEY` env var, and an active managed account that isn't
+    granted `byok_enabled` keeps its managed brain."""
+    try:
+        from heard import config as _config
+
+        cfg = _config.load()
+    except Exception:
+        cfg = {}
+    tok = (cfg.get("heard_token") or "").strip()
+    plan = (cfg.get("heard_plan") or "").strip().lower()
+    managed_active = bool(tok) and plan != "expired"
+    if managed_active and not cfg.get("byok_enabled"):
+        return ""
+    cfg_key = (cfg.get("aimlapi_api_key") or "").strip()
+    env = (os.environ.get("AIMLAPI_API_KEY") or "").strip()
+    return cfg_key or env
+
+
+def _aimlapi_rewrite(
+    system: str, user: str, *, max_tokens: int, timeout: float
+) -> str | None:
+    """One Chat Completions call through AI/ML API with the user's key.
+    Model: config `aimlapi_model`, else `providers.AIMLAPI_MODEL`."""
+    from heard import providers as _providers
+
+    key = _aimlapi_key()
+    if not key:
+        return None
+    try:
+        from heard import config as _config
+
+        model = (_config.load().get("aimlapi_model") or "").strip()
+    except Exception:
+        model = ""
+    return _providers.AIMLAPIProvider(api_key=key, model=model).rewrite(
+        system=system, user=user, max_tokens=max_tokens, timeout=timeout
+    )
+
+
 def _managed_rewrite_available() -> bool:
     """True if the user has a Heard cloud token with an active (non-
     expired) plan. Drives the BYOK→cloud→none ladder in `_haiku_rewrite`."""
@@ -473,6 +515,7 @@ def _haiku_enabled() -> bool:
     return (
         bool(_anthropic_key())
         or bool(_openai_key())
+        or bool(_aimlapi_key())
         or _managed_rewrite_available()
         or _cli_rewrite_available()
     )
@@ -514,7 +557,8 @@ def call_with_prompt(
     BYOK / managed / CLI dispatch ladder, and so prompt caching +
     observability are wired the same way as the existing rewrite path.
 
-    Ladder for the prototype: BYOK Anthropic → managed proxy. OpenAI
+    Ladder for the prototype: BYOK Anthropic → BYOK AI/ML API →
+    managed proxy. OpenAI
     BYOK and the `claude -p` CLI fallback are *deliberately omitted*
     here — the harness prototype is the make-or-break A/B and we want
     a deterministic call path. Once the harness ships for keeps, those
@@ -574,6 +618,14 @@ def call_with_prompt(
                 # silently switching to managed would mask "your key is
                 # broken" failures. Matches `_haiku_rewrite`'s pattern.
                 return None
+
+    # 1b) BYOK AI/ML API — OpenAI-compatible Chat Completions. Below
+    # Anthropic so an existing Anthropic key keeps winning; like it, an
+    # explicitly set key never silently falls through to managed.
+    if _aimlapi_key():
+        return _aimlapi_rewrite(
+            system_text, user_msg, max_tokens=max_tokens, timeout=timeout_s
+        )
 
     # 2) Managed proxy — heard-api /v1/persona-rewrite.
     if _managed_rewrite_available() and not _managed_haiku_capped_today():
@@ -669,6 +721,13 @@ def _haiku_rewrite(
         return _byok_haiku_rewrite(persona, event_kind, neutral, tag, ctx, session)
     if _openai_key():
         return _byok_openai_rewrite(persona, event_kind, neutral, tag, ctx, session)
+    if _aimlapi_key():
+        return _aimlapi_rewrite(
+            _SHARED_NARRATION_RULES + "\n\n" + persona.system_prompt,
+            _build_user_message(event_kind, neutral, tag, ctx, session),
+            max_tokens=HAIKU_MAX_TOKENS,
+            timeout=HAIKU_TIMEOUT_S,
+        )
     if _managed_rewrite_available() and not _managed_haiku_capped_today():
         return _managed_haiku_rewrite(persona, event_kind, neutral, tag, ctx, session)
     if _cli_rewrite_available():
@@ -1136,6 +1195,13 @@ def summarize_project(
         if out:
             return out
 
+    if _aimlapi_key():
+        out = _aimlapi_rewrite(
+            full_system, user_msg, max_tokens=max_tokens, timeout=timeout
+        )
+        if out:
+            return out
+
     if _managed_rewrite_available() and not _managed_haiku_capped_today():
         try:
             from heard import config as _config
@@ -1396,6 +1462,16 @@ def _llm_classify_resume_intent(text: str) -> str | None:
         except Exception:
             out = None
         norm = _normalize(out)
+        if norm:
+            return norm
+
+    if _aimlapi_key():
+        norm = _normalize(
+            _aimlapi_rewrite(
+                _RESUME_INTENT_SYSTEM_PROMPT, user_msg,
+                max_tokens=max_tokens, timeout=timeout,
+            )
+        )
         if norm:
             return norm
 
