@@ -299,6 +299,11 @@ DEFAULTS: dict[str, Any] = {
     # Anonymous request, no telemetry. Set False to disable entirely
     # (`heard config set update_check_enabled false`).
     "update_check_enabled": True,
+    # Last-resort LLM fallback: shell out to `claude -p` (the user's Claude
+    # login) when there's no BYOK key or Heard plan. Set False to keep
+    # agent activity on the Mac; Heard then acts as if `claude` weren't
+    # installed and falls back to templates.
+    "claude_cli_fallback": True,
     # v2 harness path. Flipped ON by default at v1.0.0 (2026-06-02) —
     # the cross-event-judgment narration (persona + Agent State +
     # Working Memory + current event into one Haiku call) is now the

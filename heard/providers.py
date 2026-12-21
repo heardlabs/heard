@@ -197,3 +197,25 @@ def _find_claude_binary() -> str | None:
         if os.path.isfile(cand) and os.access(cand, os.X_OK):
             return cand
     return None
+
+
+def _claude_cli_binary() -> str | None:
+    """The ``claude`` binary to shell out to, or None when the user opted
+    out via ``claude_cli_fallback: false``. Every ``claude -p`` caller
+    goes through here, so opting out reads exactly like "not installed".
+    A config that can't be read counts as opted out: this is a privacy
+    switch, so it fails closed."""
+    try:
+        from heard import config as _config
+
+        value = _config.load().get("claude_cli_fallback", True)
+    except Exception:
+        return None
+    if isinstance(value, str):
+        # A hand-edited quoted value ("false", 'no') is still an opt-out.
+        enabled = value.strip().lower() not in ("false", "no", "off", "0", "")
+    else:
+        enabled = bool(value)
+    if not enabled:
+        return None
+    return _find_claude_binary()
