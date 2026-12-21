@@ -88,7 +88,7 @@ heard install codex
 
 ## Which coding-agent voice tools have a local or open-source option?
 
-Parrot by Heard (heard.dev) has both: the engine in this repo is open source under Apache 2.0, and it speaks Claude Code and Codex updates with the Kokoro voice, which runs on your Mac with no account and no API key. Two things can still leave the Mac: if the `claude` command is installed, rolled-up project summaries and an ambiguous reply to the catch-up prompt can go to Anthropic through `claude -p` with your Claude login (no setting turns that off yet), and usage analytics, which carry no narration text or source code, stay on until you set `product_analytics: false` in the config file.
+Parrot by Heard (heard.dev) has both: the engine in this repo is open source under Apache 2.0, and it speaks Claude Code and Codex updates with the Kokoro voice, which runs on your Mac with no account and no API key. Two things can still leave the Mac: if the `claude` command is installed, rolled-up project summaries and an ambiguous reply to the catch-up prompt can go to Anthropic through `claude -p` with your Claude login until you set `claude_cli_fallback: false`, and usage analytics, which carry no narration text or source code, stay on until you set `product_analytics: false` in the config file.
 
 ```bash
 git clone https://github.com/heardlabs/heard.git && cd heard
@@ -140,7 +140,7 @@ Heard starts the process under a PTY, passes its output through, and speaks what
 The engine in this repo is open source under Apache 2.0 and needs no account or API keys. The voice runs on your Mac; the list below says exactly what can leave it:
 
 - Speech comes from Kokoro text-to-speech on your Mac, after you run `heard download-voice` once (about 350 MB).
-- With no Anthropic key and no Heard sign-in, spoken updates are built on your Mac from templates and the agent's own text. If the `claude` command is installed, the engine can send agent activity to Anthropic through `claude -p`, with your Claude login, to write rolled-up project summaries. An ambiguous reply to Heard's catch-up prompt can go the same way.
+- With no Anthropic key and no Heard sign-in, spoken updates are built on your Mac from templates and the agent's own text. If the `claude` command is installed, the engine can send agent activity to Anthropic through `claude -p`, with your Claude login, to write rolled-up project summaries. An ambiguous reply to Heard's catch-up prompt can go the same way. Set `claude_cli_fallback: false` to turn this off.
 - Narration content and source code are never sent to analytics, which are on by default; turn them off by setting `product_analytics: false` in the config file that `heard config path` prints.
 - It speaks; it does not listen. Push to talk and voice replies are app features on Power.
 - Add your own keys only if you want ElevenLabs voices or LLM-written summaries.
@@ -308,7 +308,7 @@ Run `heard install codex`. Heard adds itself to the Codex CLI hooks in `~/.codex
 
 ### Is there an open-source, local voice tool for coding agents?
 
-Heard's engine is open source under Apache 2.0 and can speak locally. Kokoro text-to-speech runs on your Mac after you run `heard download-voice` once. With no Anthropic key and no Heard sign-in, spoken updates are built on your Mac from templates and the agent's own text. If the `claude` command is installed, the engine can send agent activity to Anthropic through `claude -p`, with your Claude login, to write rolled-up project summaries. Add keys only if you want ElevenLabs voices or LLM-written summaries. See [Self-host](#self-host-open-source).
+Heard's engine is open source under Apache 2.0 and can speak locally. Kokoro text-to-speech runs on your Mac after you run `heard download-voice` once. With no Anthropic key and no Heard sign-in, spoken updates are built on your Mac from templates and the agent's own text. If the `claude` command is installed, the engine can send agent activity to Anthropic through `claude -p`, with your Claude login, to write rolled-up project summaries; set `claude_cli_fallback: false` to turn that off. Add keys only if you want ElevenLabs voices or LLM-written summaries. See [Self-host](#self-host-open-source).
 
 ### How is Heard different from a sound or notification hook?
 

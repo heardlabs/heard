@@ -59,8 +59,9 @@ values that equal their built-in defaults when it saves the file.
 The CLI currently coerces booleans only for `narrate_tools`,
 `narrate_tool_results`, `hotkey_enabled`, `auto_silence_on_mic`,
 `auto_resume_on_mic_release`, `multi_agent_digest_enabled`,
-`multi_agent_auto_voices`, `notify_errors`, `notify_blocked`, and
-`notify_completions` (plus the internal `onboarded` key). For other
+`multi_agent_auto_voices`, `notify_errors`, `notify_blocked`,
+`notify_completions`, and `claude_cli_fallback` (plus the internal `onboarded`
+key). For other
 boolean controls in this guide—such as `product_analytics`, `byok_telemetry`,
 `update_check_enabled`, `auto_update`, `codex_enabled`, `narration_spool`, and
 `harness_think_say`—edit global YAML with an unquoted `true` or `false` instead
@@ -248,6 +249,7 @@ Kokoro and apply account-level BYOK rules. To get the local Kokoro model (about
 | `auto_update` | Global | `true` | Allows the menu app to download and stage an available update in the background for the next launch. A server-mandated minimum version may still force an immediate update in managed builds. |
 | `product_analytics` | Global | `true` | Controls anonymous PostHog product analytics. When false, the client sends no product-analytics events. Narration text, project paths, file names, and function names are not included. |
 | `byok_telemetry` | Global | `true` | For a signed-in user synthesizing through direct ElevenLabs or local Kokoro, reports character counts and backend name to the Heard usage endpoint. It does not send narration content. Managed synthesis is counted server-side and is not double-reported; the current Speechify path is not included in this client report. |
+| `claude_cli_fallback` | Global | `true` | When the `claude` command is installed, lets Heard fall back to it when no API key or Heard plan is set up, or when a call through one fails, sending agent activity to Anthropic through `claude -p` with your Claude login. Set false to never run `claude -p`; Heard then behaves as if `claude` were not installed and falls back to templates. |
 | `codex_enabled` | Global | `true` | Enables Codex Desktop observation independently of whether the Codex CLI hook file is installed. |
 
 ### Advanced self-hosting

@@ -1040,6 +1040,7 @@ _BOOL_KEYS = (
     "notify_errors",
     "notify_blocked",
     "notify_completions",
+    "claude_cli_fallback",
     "onboarded",
 )
 

@@ -457,12 +457,13 @@ def _managed_rewrite_available() -> bool:
 
 
 def _cli_rewrite_available() -> bool:
-    """True if `claude` is on disk — the last-ditch fallback before
-    templates. The user almost certainly has it installed, because
-    Heard hooks ride on Claude Code's hook system."""
+    """True if `claude` is on disk and `claude_cli_fallback` isn't off:
+    the last-ditch fallback before templates. The user almost certainly
+    has it installed, because Heard hooks ride on Claude Code's hook
+    system."""
     from heard import providers
 
-    return providers._find_claude_binary() is not None
+    return providers._claude_cli_binary() is not None
 
 
 def _haiku_enabled() -> bool:
@@ -1013,7 +1014,7 @@ def _cli_haiku_rewrite(
     case, since Heard's hooks ride on Claude Code."""
     from heard import providers
 
-    binary = providers._find_claude_binary()
+    binary = providers._claude_cli_binary()
     if not binary:
         return None
     user_msg = _build_user_message(event_kind, neutral, tag, ctx, session)
@@ -1152,7 +1153,7 @@ def summarize_project(
             if out:
                 return out
 
-    binary = _providers._find_claude_binary()
+    binary = _providers._claude_cli_binary()
     if binary:
         out = _providers.ClaudeCLIProvider(binary=binary).rewrite(
             system=full_system, user=user_msg,
@@ -1419,7 +1420,7 @@ def _llm_classify_resume_intent(text: str) -> str | None:
             if norm:
                 return norm
 
-    binary = _providers._find_claude_binary()
+    binary = _providers._claude_cli_binary()
     if binary:
         try:
             out = _providers.ClaudeCLIProvider(binary=binary).rewrite(
