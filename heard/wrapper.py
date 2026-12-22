@@ -148,6 +148,7 @@ def run(argv: Sequence[str]) -> int:
     buf: list[str] = []
     last_child_write = time.time()
     last_barge_in = 0.0
+    status = None  # set by whichever waitpid call reaps the child
 
     try:
         while True:
@@ -204,8 +205,9 @@ def run(argv: Sequence[str]) -> int:
 
             # has child exited?
             try:
-                done_pid, status = os.waitpid(pid, os.WNOHANG)
+                done_pid, done_status = os.waitpid(pid, os.WNOHANG)
                 if done_pid == pid:
+                    status = done_status
                     break
             except ChildProcessError:
                 break
@@ -216,7 +218,8 @@ def run(argv: Sequence[str]) -> int:
 
         # reap if still alive
         try:
-            _, status = os.waitpid(pid, 0)
+            if status is None:
+                _, status = os.waitpid(pid, 0)
             exit_code = os.waitstatus_to_exitcode(status) if hasattr(os, "waitstatus_to_exitcode") else 0
         except ChildProcessError:
             exit_code = 0
