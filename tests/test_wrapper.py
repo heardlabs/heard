@@ -1,7 +1,11 @@
 """Smoke tests for the ANSI stripper and flush logic. The PTY run loop
 itself is integration-tested manually — hard to assert in unit tests."""
 
+import os
+import signal
 import sys
+
+import pytest
 
 from heard import wrapper
 
@@ -40,5 +44,23 @@ def test_run_on_windows_waits_and_returns_child_exit_code(monkeypatch):
     monkeypatch.setattr(wrapper, "_IS_WINDOWS", True)
 
     code = wrapper.run([sys.executable, "-c", "raise SystemExit(3)"])
+
+    assert code == 3
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the PTY loop is POSIX-only")
+def test_run_keeps_exit_code_when_loop_reaps_child(monkeypatch):
+    """The loop can reap the child with WNOHANG before the PTY hits EOF.
+    On Linux the background process here holds the PTY open, which forces it."""
+    master, slave = os.openpty()
+    with os.fdopen(slave, "r+b", buffering=0) as tty_file:
+        monkeypatch.setattr(sys, "stdin", tty_file)
+        monkeypatch.setattr(sys, "stdout", tty_file)
+        previous_winch = signal.getsignal(signal.SIGWINCH)
+        try:
+            code = wrapper.run(["sh", "-c", "trap '' HUP; sleep 1 & exit 3"])
+        finally:
+            signal.signal(signal.SIGWINCH, previous_winch)
+            os.close(master)
 
     assert code == 3
