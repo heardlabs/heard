@@ -27,6 +27,12 @@ def test_inline_code_keeps_content():
     assert out == "Use os.path for paths."
 
 
+def test_spaced_asterisks_are_not_emphasis():
+    assert markdown.strip("Try `2 * 3 * 4` now.") == "Try 2 * 3 * 4 now."
+    assert markdown.strip("* Try *this* first") == "Try this first"
+    assert markdown.strip("Use *x* or *two words*.") == "Use x or two words."
+
+
 def test_blockquote_prefix_stripped():
     out = markdown.strip("> Quoted line one\n> Quoted line two")
     # The '>' must NOT survive — TTS would say "greater than".
